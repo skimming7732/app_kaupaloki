@@ -40,8 +40,8 @@ export const AddCatalogButton = ({ table, edit, allowDelete = true, buttonClassN
 }) => {
   const { data, createCatalogRecord, deleteCatalogRecord } = useData();
   const { profile } = useAuth();
-  const isAdmin = isAdminRole(profile?.role) || profile?.role === 'supervisor';
-  const canDelete = canDeleteRole(profile?.role);
+  const isAdmin = isAdminRole(profile?.role) || profile?.role === 'supervisor' || profile?.role === 'cajero';
+  const canDelete = canDeleteRole(profile?.role) || profile?.role === 'cajero';
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');

@@ -25,7 +25,7 @@ export const UsuariosView: React.FC = () => {
   const [invitingUser, setInvitingUser] = useState<AppUser | null>(null);
   const [deletingUser, setDeletingUser] = useState<AppUser | null>(null);
 
-  const roles = ['Todos', 'Super Admin', 'Admin', 'Supervisor', 'Operador', 'Comercial', 'Dispersor'];
+  const roles = ['Todos', 'Super Admin', 'Admin', 'Supervisor', 'Operador', 'Comercial', 'Dispersor', 'Auditor', 'Contador', 'Cajero'];
 
   const normalizeRole = (r: string) => {
     const s = (r || '').toLowerCase().trim();
@@ -45,6 +45,7 @@ export const UsuariosView: React.FC = () => {
     supervisor: 'Supervisor',
     auditor: 'Auditor',
     contador: 'Contador',
+    cajero: 'Cajero',
   };
 
   const filteredUsers = useMemo(() => {

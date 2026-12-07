@@ -40,8 +40,8 @@ export const AddEfectivoModal = ({ isOpen, record, initialClienteId, mode, commi
 const EfectivoForm = ({ record, initialClienteId, mode, commissionEnabled, requireToken, onTokenCreated, onClose }: Omit<AddEfectivoModalProps, 'isOpen'>) => {
   const { data, createMovimientoEfectivo, updateMovimientoEfectivo, deleteMovimientoEfectivo, createCliente } = useData();
   const { profile } = useAuth();
-  const isAdmin = profile?.role === 'administrador' || profile?.role === 'super_admin';
-  const canDelete = canDeleteRole(profile?.role);
+  const isAdmin = profile?.role === 'administrador' || profile?.role === 'super_admin' || profile?.role === 'cajero';
+  const canDelete = canDeleteRole(profile?.role) || profile?.role === 'cajero';
   const id = useId();
 
   const initialTipo = mode === 'ingreso' || record?.tipo?.toUpperCase() === 'INGRESO' ? 'Ingreso' : 'Pago';

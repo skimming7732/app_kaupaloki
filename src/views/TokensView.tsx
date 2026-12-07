@@ -50,9 +50,9 @@ function VoucherThumbnail({ token, onOpen }: { token: CashToken; onOpen: () => v
 }
 
 export const TokensView: React.FC = () => {
-  const canWrite = useWriteAccess('admin');
+  const canWrite = useWriteAccess('cash');
   const { profile } = useAuth();
-  const isAdmin = profile?.role === 'administrador' || profile?.role === 'super_admin';
+  const isAdmin = profile?.role === 'administrador' || profile?.role === 'super_admin' || profile?.role === 'cajero';
 
   // Tokens data state
   const [tokens, setTokens] = useState<CashToken[]>([]);

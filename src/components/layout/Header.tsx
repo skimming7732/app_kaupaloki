@@ -52,6 +52,7 @@ export const Header: React.FC<HeaderProps> = ({
       : profile?.role === 'supervisor' ? 'SUPERVISOR'
       : profile?.role === 'auditor' ? 'AUDITOR'
       : profile?.role === 'contador' ? 'CONTADOR'
+      : profile?.role === 'cajero' ? 'CAJERO'
       : 'OPERADOR');
 
   return (

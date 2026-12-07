@@ -89,7 +89,8 @@ Vacía los registros de clientes, operaciones, capital, activos e historial fina
 - Operador registra negocios y gestiona dispersiones. Necesita COP o Todas para dispersar.
 - Supervisor consulta todas las vistas excepto Panel de control, Capital y Socios & Inversionistas. No puede modificar registros.
 - Administrador y Super Admin conservan la gestión administrativa. Solo Super Admin puede modificar otra cuenta Super Admin o conceder ese rol.
-- Todos los roles internos consultan Clientes. Administrador, Super Admin y Supervisor tienen todas las divisas automáticamente. Una lista de divisas vacía significa Todas.
+- Cajero accede únicamente a Efectivo y Tokens, además de su perfil y seguridad personal. Gestiona pagos (con comisión y token), ingresos, gastos y edición de operaciones vinculadas a caja desde Efectivo. No requiere seleccionar divisas; su código usa `UCJ`. Los catálogos y movimientos de apoyo se consultan para conservar los saldos completos del administrador y el saldo de cada cliente en el selector, sin habilitar otras vistas. Las escrituras de gastos, ventas, dispersiones y transferencias están limitadas por RLS a movimientos de EFECTIVO-CAJA; no puede modificar saldos ni activos, gestionar usuarios o reabrir tokens entregados (reservado a Super Admin).
+- Los roles operativos que incluyen Clientes conservan su acceso. Administrador, Super Admin y Supervisor tienen todas las divisas automáticamente. Una lista de divisas vacía significa Todas.
 
 Los permisos se comprueban en rutas, formularios, operaciones compartidas, RLS y RPC de Supabase. El directorio de usuarios excluye secretos de 2FA; la tabla de perfiles solo permite consultar y mantener el perfil propio desde el navegador. Las invitaciones existentes se activan al iniciar sesión mediante `activar_perfil_invitado`, que no reactiva cuentas inactivas.
 

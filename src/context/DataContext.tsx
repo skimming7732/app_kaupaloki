@@ -1,4 +1,4 @@
-import { canRegisterBusiness, canDisperse, canManageClients, canRegisterExpense, isAdminRole, canDeleteRole, isAuditorRole } from '../utils/roles';
+import { canManageCash, canRegisterBusiness, canDisperse, canManageClients, canRegisterExpense, isAdminRole, canDeleteRole, isAuditorRole } from '../utils/roles';
 import { prepareSuccessSound } from '../utils/confirmationSound';
 import { readAllRows } from '../utils/supabasePagination';
 import type { CashToken } from '../utils/tokenVoucherGenerator';
@@ -576,12 +576,12 @@ type SnapshotTable = keyof typeof snapshotTables;
 
 export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, profile, refreshProfile } = useAuth();
-  const requireWrite = (scope: 'business' | 'dispersion' | 'clients' | 'expenses' | 'admin' | 'delete') => {
+  const requireWrite = (scope: 'business' | 'dispersion' | 'clients' | 'expenses' | 'admin' | 'delete' | 'cash') => {
     if (isAuditorRole(profile?.role)) {
       throw new Error('El rol de auditor es de solo lectura y no permite modificaciones.');
     }
     const allowed =
-      scope === 'delete'
+      scope === 'cash' ? canManageCash(profile?.role) : scope === 'delete'
         ? canDeleteRole(profile?.role)
         : scope === 'business'
         ? canRegisterBusiness(profile?.role)
@@ -633,7 +633,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setSyncStatus('syncing');
     try {
       const capitalPromise = userId
-        ? (profile?.role === 'supervisor' ? loadTreasuryCapital() : loadCapitalRows<CapitalMovement>('capital_movimientos').then(async (rows) => ({
+        ? (['supervisor', 'cajero'].includes(profile?.role || '') ? loadTreasuryCapital() : loadCapitalRows<CapitalMovement>('capital_movimientos').then(async (rows) => ({
           rows,
           people: rows.length ? await loadCapitalRows<CapitalPerson>('capital_socios').catch(() => []) : [],
         }))).catch(() => null)
@@ -1528,7 +1528,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const deleteDispersion = async (id: string): Promise<boolean> => {
-    requireWrite('delete');
+    requireWrite(profile?.role === 'cajero' ? 'cash' : 'delete');
     try {
       const { error } = await supabase.from('dispersiones').delete().eq('id', id).select('id').single();
       if (error) throw error;
@@ -1541,7 +1541,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const deleteGasto = async (id: string): Promise<boolean> => {
-    requireWrite('delete');
+    requireWrite(profile?.role === 'cajero' ? 'cash' : 'delete');
     try {
       const { error } = await supabase.from('gastos').delete().eq('id', id).select('id').single();
       if (error) throw error;
@@ -1567,7 +1567,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const deleteCatalogRecord = async (table: CatalogTable, id: string): Promise<boolean> => {
-    requireWrite('delete');
+    requireWrite(profile?.role === 'cajero' && table === 'ventas_usdt' ? 'cash' : 'delete');
     try {
       const { data, error } = await supabase.from(table).delete().eq('id', id).select('id');
       if (error) throw error;
@@ -1700,7 +1700,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const createMovimientoEfectivo = async (payload: any, onTokenCreated?: (token: CashToken) => void): Promise<boolean> => {
-    requireWrite('admin');
+    requireWrite(profile?.role === 'cajero' ? 'cash' : 'admin');
     try {
       const clientRaw = payload.clienteId || (Array.isArray(payload.Cliente) ? payload.Cliente[0] : payload.Cliente);
       const clientObj = data.clientes.find((c) => c.id === clientRaw || c.codigo === clientRaw);
@@ -1750,7 +1750,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateMovimientoEfectivo = async (payload: any): Promise<boolean> => {
-    requireWrite('admin');
+    requireWrite(profile?.role === 'cajero' ? 'cash' : 'admin');
     try {
       const clientRaw = payload.clienteId || (Array.isArray(payload.Cliente) ? payload.Cliente[0] : payload.Cliente);
       const clientObj = data.clientes.find((c) => c.id === clientRaw || c.codigo === clientRaw);
@@ -1787,7 +1787,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const deleteMovimientoEfectivo = async (id: string): Promise<boolean> => {
-    requireWrite('delete');
+    requireWrite(profile?.role === 'cajero' ? 'cash' : 'delete');
     try {
       const targetId = id.startsWith('caja:')
         ? (data.efectivo.find((e) => e.codigo === id.replace('caja:', ''))?.id || id)
@@ -1803,7 +1803,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const createGasto = async (payload: any): Promise<boolean> => {
-    requireWrite('expenses');
+    requireWrite(profile?.role === 'cajero' ? 'cash' : 'expenses');
     try {
       const montoNum = Number(payload.monto || payload['Monto'] || 0);
 
@@ -1836,7 +1836,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const createCliente = async (nombre: string, pais: string = 'COLOMBIA', authorId?: string): Promise<any> => {
-    requireWrite('clients');
+    requireWrite(profile?.role === 'cajero' ? 'cash' : 'clients');
     try {
       const id = crypto.randomUUID();
       const author = authorId ? data.usuarios.find((u) => u.id === authorId) : null;
@@ -1893,7 +1893,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const createCatalogRecord: DataContextType['createCatalogRecord'] = async (table, fields, editId) => {
-    requireWrite('admin');
+    requireWrite(profile?.role === 'cajero' && table === 'ventas_usdt' && editId ? 'cash' : 'admin');
     const id = editId || crypto.randomUUID();
     let record: Record<string, string | number> = editId ? { ...fields } : { ...fields, id };
     const accountLabel = (accounts: any[], accountId: string | number) => {
@@ -1964,7 +1964,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateGasto = async (payload: any) => {
-    requireWrite('admin');
+    requireWrite(profile?.role === 'cajero' ? 'cash' : 'admin');
     const { data: saved, error } = await supabase.from('gastos').update({
       concepto: String(payload.concepto || '').trim().toUpperCase(), categoria: payload.categoria, divisa: payload.divisa, monto: payload.monto,
       origen_fondos: payload.origenFondos, origen_fondos_id: payload.origenFondosId, fecha: payload.fecha,
@@ -1975,7 +1975,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateDispersion = async (payload: any) => {
-    requireWrite('dispersion');
+    requireWrite(profile?.role === 'cajero' ? 'cash' : 'dispersion');
     const cliente = data.clientes.find((item) => item.id === payload.clienteId);
     if (!cliente) throw new Error('Selecciona un cliente válido.');
     const { data: saved, error } = await writeDashboardRecord({
@@ -2177,7 +2177,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateTransferenciaInterna = async (id: string, payload: any): Promise<boolean> => {
-    requireWrite('admin');
+    requireWrite(profile?.role === 'cajero' ? 'cash' : 'admin');
     try {
       const record = {
         fecha: payload.fecha,
@@ -2209,7 +2209,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const deleteTransferenciaInterna = async (id: string): Promise<boolean> => {
-    requireWrite('delete');
+    requireWrite(profile?.role === 'cajero' ? 'cash' : 'delete');
     try {
       const { error } = await supabase.from('transferencias_internas').delete().eq('id', id).select('id').single();
       if (error) throw error;

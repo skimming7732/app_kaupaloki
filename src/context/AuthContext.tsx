@@ -106,7 +106,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         else if (finalRole === 'dispersador' || finalRole === 'dispersor') finalRole = 'dispersor';
         else if (finalRole === 'administrador' || finalRole === 'admin') finalRole = 'administrador';
         else if (finalRole === 'cliente' || finalRole === 'client') finalRole = 'client';
-        else if (!['operador', 'comercial', 'supervisor', 'auditor', 'contador'].includes(finalRole)) finalRole = 'client';
+        else if (!['operador', 'comercial', 'supervisor', 'auditor', 'contador', 'cajero'].includes(finalRole)) finalRole = 'client';
 
         const readableRole = finalRole === 'client' ? 'CLIENTE' : roleLabels[finalRole as StaffRole].toUpperCase();
 

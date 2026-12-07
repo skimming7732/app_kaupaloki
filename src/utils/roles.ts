@@ -1,4 +1,4 @@
-export const staffRoles = ['super_admin', 'administrador', 'supervisor', 'operador', 'comercial', 'dispersor', 'auditor', 'contador'] as const;
+export const staffRoles = ['super_admin', 'administrador', 'supervisor', 'operador', 'comercial', 'dispersor', 'auditor', 'contador', 'cajero'] as const;
 export type StaffRole = typeof staffRoles[number];
 export const roleLabels: Record<StaffRole, string> = {
   super_admin: 'Super Admin',
@@ -9,6 +9,7 @@ export const roleLabels: Record<StaffRole, string> = {
   dispersor: 'Dispersor',
   auditor: 'Auditor',
   contador: 'Contador',
+  cajero: 'Cajero',
 };
 export const isAdminRole = (role?: string) => role === 'administrador' || role === 'super_admin';
 export const canDeleteRole = (role?: string) => ['super_admin', 'administrador', 'supervisor'].includes(role || '');
@@ -28,3 +29,6 @@ export const auditorCanRead = (_path: string) => true;
 export const contadorCanRead = (path: string) =>
   ['/inicio', '/gastos', '/activos-liquidos', '/activos-digitales', '/perfil'].some(root => path === root || path.startsWith(root + '/'));
 export const canRegisterExpense = (role?: string) => isAdminRole(role) || role === 'supervisor' || role === 'contador';
+
+export const cajeroCanRead = (path: string) => ['/efectivo', '/tokens', '/perfil'].includes(path) || path.startsWith('/perfil/');
+export const canManageCash = (role?: string) => isAdminRole(role) || role === 'supervisor' || role === 'cajero';

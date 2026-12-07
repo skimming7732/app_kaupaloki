@@ -32,11 +32,11 @@ interface EfectivoViewProps {
 export const EfectivoView: React.FC<EfectivoViewProps> = ({
   onOpenAddGasto,
 }) => {
-  const canWrite = useWriteAccess('admin');
+  const canWrite = useWriteAccess('cash');
   const { data, marcarVentaRecibida, marcarVentaPendiente } = useData();
   const [receivingId, setReceivingId] = useState<string | null>(null);
   const { profile } = useAuth();
-  const isAdmin = profile?.role === 'administrador' || profile?.role === 'super_admin';
+  const isAdmin = profile?.role === 'administrador' || profile?.role === 'super_admin' || profile?.role === 'cajero';
   const [movementMode, setMovementMode] = useState<EfectivoMode | null>(null);
   const [isAddGastoOpen, setIsAddGastoOpen] = useState(false);
   const [editingMovimiento, setEditingMovimiento] = useState<NormalizedData['efectivo'][number] | null>(null);

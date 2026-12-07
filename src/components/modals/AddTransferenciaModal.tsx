@@ -17,8 +17,8 @@ interface AddTransferenciaModalProps {
 export const AddTransferenciaModal: React.FC<AddTransferenciaModalProps> = ({ edit, trigger, isOpen: externalOpen, onClose: externalOnClose }) => {
   const { data, createTransferenciaInterna, updateTransferenciaInterna, deleteTransferenciaInterna } = useData();
   const { profile } = useAuth();
-  const isAdmin = isAdminRole(profile?.role) || profile?.role === 'supervisor';
-  const canDelete = canDeleteRole(profile?.role);
+  const isAdmin = isAdminRole(profile?.role) || profile?.role === 'supervisor' || profile?.role === 'cajero';
+  const canDelete = canDeleteRole(profile?.role) || profile?.role === 'cajero';
 
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);

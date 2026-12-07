@@ -27,7 +27,7 @@ const DispersionForm = ({ onClose, record, initialClienteId }: Pick<AddDispersio
   const { data, createDispersion, updateDispersion, deleteDispersion, createCliente } = useData();
   const { profile } = useAuth();
   const isAdmin = profile?.role === 'administrador' || profile?.role === 'super_admin';
-  const canDelete = canDeleteRole(profile?.role);
+  const canDelete = canDeleteRole(profile?.role) || profile?.role === 'cajero';
   const clientInputId = useId();
   const [clienteId, setClienteId] = useState(record?.clienteId || initialClienteId || '');
   const [accountId, setAccountId] = useState(record?.origenFondosId || '');

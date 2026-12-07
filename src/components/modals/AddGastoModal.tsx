@@ -26,7 +26,7 @@ const GastoForm = ({ onClose, record, isCashContext, defaultOrigenFondos }: Omit
   const { data, createGasto, updateGasto, deleteGasto } = useData();
   const { profile } = useAuth();
   const isAdmin = profile?.role === 'administrador' || profile?.role === 'super_admin';
-  const canDelete = canDeleteRole(profile?.role);
+  const canDelete = canDeleteRole(profile?.role) || profile?.role === 'cajero';
 
   // Find cash account in activosLiquidos
   const cashAccount = React.useMemo(() => {
