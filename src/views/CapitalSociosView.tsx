@@ -7,6 +7,7 @@ import { RecordActions, RecordDialog, recordButtonClass, recordFieldClass, recor
 import { KpiStrip } from '../components/common/KpiStrip';
 import { PaginatedRows } from '../components/common/PaginatedRows';
 import { CapitalProposalTable } from '../components/capital/CapitalProposalTable';
+import { kindBadgeClasses } from '../components/capital/capitalStyles';
 import { compareChronologicalDesc, formatCOP, formatDate, formatCurrency, formatRate, normalizeSearch } from '../utils/formatters';
 import { formatAmountField, parseAmountInput } from '../utils/amountInput';
 import { prepareSuccessSound } from '../utils/confirmationSound';
@@ -20,14 +21,6 @@ const actionLabels: Record<Action, string> = {
   adelanto: 'Adelantar', rendimiento: 'Registrar rendimiento',
 };
 const headings = ['Fecha', 'Nombre', 'Tipo', 'Movimiento', 'Capital aportado', 'Ingreso por dividendo', 'Ingreso por interés', 'Egreso', 'Retiro de capital', 'Total capital', 'Total saldo', 'Creado por', 'Acciones'];
-const kindBadgeClasses: Record<CapitalKind, string> = {
-  CONTRATO: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
-  DIVIDENDO: 'bg-teal-500/10 text-teal-600 dark:text-teal-400 border-teal-500/20',
-  INTERES: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/20',
-  LIQUIDACION: 'bg-sky-500/10 text-sky-600 dark:text-sky-400 border-sky-500/20',
-  ADELANTO: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20',
-  RETIRO: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20',
-};
 const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Bogota' }).format(new Date());
 const isCash = (account: Account) => account.institucion?.toUpperCase() === 'EFECTIVO' || (account.activo || '').toUpperCase().includes('EFECTIVO');
 
@@ -424,7 +417,7 @@ export function CapitalSociosView({ directory = false, personId, tableProposal =
           {detail.medio && <div><dt className="font-semibold">{detail.tipo === 'CONTRATO' ? 'Destino del aporte' : 'Cuenta de origen'}</dt><dd>
             {[...data.activosLiquidos, ...data.activosDigitales].filter((account) => account.id === (detail.cuenta_liquida_id || detail.cuenta_digital_id)).map(accountLabel)[0] || 'Cuenta no disponible'}
           </dd></div>}
-          {detail.condiciones && <div><dt className="font-semibold">Condiciones</dt><dd className="whitespace-pre-wrap break-words">{detail.condiciones}</dd></div>}
+          <div><dt className="font-semibold">Comentarios / Condiciones</dt><dd className="whitespace-pre-wrap break-words">{detail.condiciones?.trim() || 'Sin comentarios ni condiciones registrados.'}</dd></div>
           {detail.contrato_id && <div><dt className="font-semibold">Contrato</dt><dd>
             {formatDate(movements.find((row) => row.id === detail.contrato_id)?.fecha)}
           </dd></div>}

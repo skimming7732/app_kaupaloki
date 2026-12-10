@@ -327,13 +327,13 @@ export const ActivosLiquidosView: React.FC = () => {
                     title={
                       selectedActivo.saldoReal !== null && selectedActivo.saldoReal !== undefined && Number.isFinite(selectedActivo.saldoReal)
                         ? 'Ver saldo real reportado'
-                        : 'Esta cuenta bancaria no tiene conexión API configurada'
+                        : isLincoinAsset(selectedActivo) ? 'Sin sincronizar con Lincoin' : 'Esta cuenta bancaria no tiene conexión API configurada'
                     }
                   >
                     <i className="ri-bank-line text-sm" />
                     <span>Saldo Real (Banco / API)</span>
                     {(selectedActivo.saldoReal === null || selectedActivo.saldoReal === undefined || !Number.isFinite(selectedActivo.saldoReal)) && (
-                      <span className="text-[10px] ml-1 opacity-75">(Sin API)</span>
+                      <span className="text-[10px] ml-1 opacity-75">{isLincoinAsset(selectedActivo) ? '(Sin sincronizar)' : '(Sin API)'}</span>
                     )}
                   </button>
                 )}
@@ -349,7 +349,7 @@ export const ActivosLiquidosView: React.FC = () => {
                     ) : (selectedActivo.saldoReal !== null && selectedActivo.saldoReal !== undefined && Number.isFinite(selectedActivo.saldoReal)) ? (
                       <strong className="font-mono text-emerald-300">{formatCOP(selectedActivo.saldoReal)}</strong>
                     ) : (
-                      <span className="text-slate-400 italic font-sans text-xs">Sin información</span>
+                      <span className="text-slate-400 italic font-sans text-xs">{isLincoinAsset(selectedActivo) ? 'Sin sincronizar' : 'Sin información'}</span>
                     )}
                   </>
                 ) : (
@@ -376,7 +376,7 @@ export const ActivosLiquidosView: React.FC = () => {
                     : <span className="text-2xl font-sans text-slate-300">
                         {((selectedActivo.institucion || '').toUpperCase() === 'EFECTIVO' || (selectedActivo.activo || '').toUpperCase().includes('EFECTIVO'))
                           ? 'No aplica en efectivo'
-                          : 'Sin sincronización API'}
+                          : isLincoinAsset(selectedActivo) ? 'Sin sincronizar' : 'Sin sincronización API'}
                       </span>}
                 </div>
                 <span className="text-xs text-slate-300/80 block mt-1">
@@ -384,7 +384,7 @@ export const ActivosLiquidosView: React.FC = () => {
                     ? 'Libro mayor de tesorería y operaciones registradas'
                     : (selectedActivo.saldoReal !== null && selectedActivo.saldoReal !== undefined && Number.isFinite(selectedActivo.saldoReal))
                     ? 'Fondos en custodia bancaria institucional reportados'
-                    : 'Esta entidad no cuenta con integración API para lectura en tiempo real'}
+                    : isLincoinAsset(selectedActivo) ? 'No hay una consulta válida de Lincoin disponible' : 'Esta entidad no cuenta con integración API para lectura en tiempo real'}
                 </span>
               </div>
 

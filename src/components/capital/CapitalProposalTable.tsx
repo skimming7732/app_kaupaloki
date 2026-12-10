@@ -2,7 +2,9 @@ import React, { useState } from 'react';
 import { useData } from '../../context/DataContext';
 import { CreatedByCell } from '../common/CreatedByCell';
 import { PaginatedRows } from '../common/PaginatedRows';
-import { RecordDialog } from '../modals/RecordDialog';
+import { ReceiptThumbnail } from '../common/ReceiptThumbnail';
+import { ReceiptLightboxModal } from '../modals/ReceiptLightboxModal';
+import { kindBadgeClasses } from './capitalStyles';
 import { accountLabel } from '../modals/AccountSelect';
 import { capitalLabels, type CapitalMovement, type CapitalPerson } from '../../utils/capitalSocios';
 import { formatCOP, formatCurrency, formatDate } from '../../utils/formatters';
@@ -18,7 +20,13 @@ export function CapitalProposalTable({ rows, people, loading, resetKey, onDetail
   onEdit: (row: CapitalMovement) => void;
 }) {
   const { data } = useData();
-  const [receipt, setReceipt] = useState<CapitalMovement>();
+  const [receiptIndex, setReceiptIndex] = useState<number | null>(null);
+  const mockReceiptUrl = new URL('/mock-capital-receipt.svg', window.location.origin).href;
+  const receipts = rows.map(row => ({
+    id: row.id, codigo: row.codigo + ' · EJEMPLO',
+    clienteNombre: people.get(row.socio_id)?.nombre || '—',
+    monto: row.monto_cop, comprobanteUrl: mockReceiptUrl,
+  }));
   const accounts = [...data.activosLiquidos, ...data.activosDigitales];
   const category = (row: CapitalMovement) => row.tipo === 'INTERES'
     ? (row.medio ? 'Interés (Pagado)' : 'Interés (Al saldo)') : capitalLabels[row.tipo];
@@ -45,7 +53,7 @@ export function CapitalProposalTable({ rows, people, loading, resetKey, onDetail
                 <span className="mt-0.5 block text-[11px] text-muted-foreground">{person ? person.tipo === 'SOCIO' ? 'Socio' : 'Inversionista' : 'Sin registro'}</span>
               </td>
               <td className="whitespace-nowrap px-4 py-3">
-                <span className="inline-flex rounded-lg border border-primary/15 bg-primary/10 px-2 py-1 text-[11px] font-semibold text-primary">{category(row)}</span>
+                <span className={'inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ' + kindBadgeClasses[row.tipo]}>{category(row)}</span>
               </td>
               <td className="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums">
                 {formatCOP(row.monto_cop)}
@@ -56,17 +64,27 @@ export function CapitalProposalTable({ rows, people, loading, resetKey, onDetail
                 <span className="mt-0.5 block min-w-32 text-[11px] text-muted-foreground">{account(row)}</span>
               </td>
               <td className="px-4 py-2 text-center">
-                <button type="button" onClick={() => setReceipt(row)} aria-label={'Ver comprobante de ejemplo de ' + row.codigo}
-                  title="Comprobante de ejemplo" className="inline-flex items-center gap-2 rounded-lg border border-border px-2 py-1.5 text-muted-foreground transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-primary">
-                  <span className="grid h-9 w-6 place-items-center rounded border border-primary/20 bg-primary/10 text-primary"><i className="ri-file-image-line" aria-hidden="true" /></span>
-                  <span className="text-[11px] font-medium">Ejemplo</span>
-                </button>
+                <div className="flex h-10 items-center justify-center gap-1.5">
+                  <button type="button" onClick={() => setReceiptIndex(rows.findIndex(item => item.id === row.id))} aria-label={'Ver comprobante de ejemplo de ' + row.codigo}
+                    title="Ver comprobante de ejemplo en formato 9:16" className="group relative h-10 w-6 shrink-0 overflow-hidden rounded-md border border-border/80 bg-muted shadow-xs transition-all hover:ring-2 hover:ring-primary" style={{ aspectRatio: '9/16' }}>
+                    <ReceiptThumbnail receipt={mockReceiptUrl} />
+                    <span className="absolute inset-0 flex items-center justify-center bg-black/35 text-[10px] text-white opacity-0 transition-opacity group-hover:opacity-100"><i className="ri-zoom-in-line" aria-hidden="true" /></span>
+                  </button>
+                  <span className="text-[10px] text-muted-foreground">Ejemplo</span>
+                </div>
               </td>
               <CreatedByCell name={row.created_by_name} createdBy={row.created_by} />
               <td className="whitespace-nowrap px-4 py-3 text-center">
-                <button type="button" onClick={() => onEdit(row)} className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 font-semibold transition-colors hover:bg-muted">
-                  <i className="ri-edit-line" aria-hidden="true" /> Editar
-                </button>
+                <div className="inline-flex items-center gap-1.5">
+                  <button type="button" onClick={() => onDetail(row)} title="Ver detalle" aria-label={'Ver detalle de ' + row.codigo}
+                    className="inline-flex size-9 items-center justify-center rounded-lg border border-border text-base transition-colors hover:bg-muted">
+                    <i className="ri-eye-line" aria-hidden="true" />
+                  </button>
+                  <button type="button" onClick={() => onEdit(row)} title="Editar" aria-label={'Editar ' + row.codigo}
+                    className="inline-flex size-9 items-center justify-center rounded-lg border border-border text-base transition-colors hover:bg-muted">
+                    <i className="ri-edit-line" aria-hidden="true" />
+                  </button>
+                </div>
               </td>
             </tr>;
           }}</PaginatedRows>
@@ -74,25 +92,7 @@ export function CapitalProposalTable({ rows, people, loading, resetKey, onDetail
         </tbody>
       </table>
     </div>
-    {receipt && <RecordDialog title="Comprobante de ejemplo" description="Propuesta visual · Este ejemplo no es un comprobante real." icon="ri-file-image-line" onClose={() => setReceipt(undefined)}>
-      <div className="mx-auto max-w-xs space-y-5 rounded-2xl border border-border bg-muted/30 p-6">
-        <div className="flex items-center justify-between gap-3">
-          <img src="/iso-type-blue.png" alt="Kaupaloki" className="h-9 w-9 dark:hidden" />
-          <img src="/iso-type-white.png" alt="Kaupaloki" className="hidden h-9 w-9 dark:block" />
-          <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-primary">Muestra</span>
-        </div>
-        <div className="border-b border-dashed border-border pb-5">
-          <p className="text-xs text-muted-foreground">{category(receipt)}</p>
-          <p className="mt-2 break-words text-2xl font-bold tabular-nums">{formatCOP(receipt.monto_cop)}</p>
-        </div>
-        <dl className="space-y-3 text-xs">
-          {[
-            ['Código', receipt.codigo || '—'], ['Fecha', formatDate(receipt.fecha)],
-            ['Socio / Inversionista', people.get(receipt.socio_id)?.nombre || '—'], ['Medio / Cuenta', account(receipt)],
-          ].map(([label, value]) => <div key={label}><dt className="text-muted-foreground">{label}</dt><dd className="mt-1 break-words font-semibold">{value}</dd></div>)}
-        </dl>
-        <p className="border-t border-dashed border-border pt-4 text-[11px] leading-relaxed text-muted-foreground">Espacio de muestra para la futura previsualización de imágenes o PDF.</p>
-      </div>
-    </RecordDialog>}
+    {receiptIndex !== null && <ReceiptLightboxModal isOpen currentIndex={receiptIndex} items={receipts}
+      onClose={() => setReceiptIndex(null)} onNavigate={setReceiptIndex} />}
   </>;
 }

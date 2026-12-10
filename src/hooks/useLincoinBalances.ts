@@ -48,10 +48,15 @@ export function useLincoinBalances(assets: LincoinTarget[]) {
             next[`${row.asset_id}:${row.api_id.trim().toUpperCase()}`] = row;
           }
         }
-        setBalances(next);
+        // An error response may contain the server's cached balances. They must
+        // not appear as a successful real-balance synchronization.
+        setBalances(data.error ? {} : next);
         setError(data.error || null);
       } catch {
-        if (active) setError('No se pudo actualizar Lincoin. Revisa la fecha de la última consulta.');
+        if (active) {
+          setBalances({});
+          setError('Sin sincronizar. No se pudo actualizar el saldo real de Lincoin.');
+        }
       } finally {
         pending = false;
         if (active) setLoading(false);

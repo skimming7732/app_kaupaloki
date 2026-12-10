@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="540" height="960" viewBox="0 0 540 960">
+  <rect width="540" height="960" fill="#f4f5ff"/>
+  <rect x="30" y="30" width="480" height="900" rx="24" fill="white" stroke="#e2e4f0"/>
+  <g font-family="Arial,sans-serif">
+    <rect x="66" y="76" width="110" height="30" rx="15" fill="#ece7ff"/>
+    <text x="121" y="96" text-anchor="middle" font-size="13" font-weight="700" fill="#5324f6">EJEMPLO</text>
+    <text x="66" y="164" font-size="27" font-weight="700" fill="#15194b">Comprobante</text>
+    <text x="66" y="198" font-size="16" fill="#737996">Capital · Propuesta visual</text>
+    <path d="M66 238h408" stroke="#e2e4f0" stroke-dasharray="6 6"/>
+    <circle cx="270" cy="340" r="52" fill="#ece7ff"/>
+    <path d="m244 340 18 18 35-36" fill="none" stroke="#5324f6" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="270" y="438" text-anchor="middle" font-size="22" font-weight="700" fill="#15194b">Vista previa del archivo</text>
+    <text x="270" y="476" text-anchor="middle" font-size="16" fill="#737996">Aquí se mostrará la imagen o PDF</text>
+    <rect x="66" y="536" width="270" height="12" rx="6" fill="#edeef6"/>
+    <rect x="66" y="568" width="408" height="12" rx="6" fill="#edeef6"/>
+    <rect x="66" y="600" width="360" height="12" rx="6" fill="#edeef6"/>
+    <rect x="66" y="632" width="220" height="12" rx="6" fill="#edeef6"/>
+    <path d="M66 732h408" stroke="#e2e4f0" stroke-dasharray="6 6"/>
+    <text x="270" y="790" text-anchor="middle" font-size="16" font-weight="700" fill="#5324f6">MUESTRA SIN VALIDEZ</text>
+    <text x="270" y="826" text-anchor="middle" font-size="14" fill="#737996">No representa una transacción real.</text>
+  </g>
+</svg>

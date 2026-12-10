@@ -115,7 +115,7 @@ export const ReceiptLightboxModal: React.FC<ReceiptLightboxModalProps> = ({
     try {
       const res = await fetch(resolvedUrl);
       const blob = await res.blob();
-      const ext = blob.type.includes('pdf') ? 'pdf' : 'png';
+      const ext = blob.type.includes('pdf') ? 'pdf' : blob.type.includes('svg') ? 'svg' : 'png';
       const filename = `Comprobante_${current.codigo}.${ext}`;
       await downloadBlobOrDataUrl(blob, filename, `Comprobante ${current.codigo}`);
     } catch {
