@@ -9,7 +9,7 @@ import { formatCOP, formatCurrency, formatDate, formatRate } from '../../utils/f
 
 export function CapitalMovementDetail({ row, person, contract, onClose, onEdit, onAttach }: {
   row: CapitalMovement; person?: CapitalPerson; contract?: CapitalMovement;
-  onClose: () => void; onEdit?: () => void; onAttach?: () => void;
+  onClose: () => void; onEdit?: () => void; onAttach?: (append: boolean) => void;
 }) {
   return <RecordDialog wide title="Detalle del movimiento" description={row.codigo} icon="ri-safe-line" onClose={onClose}>
     <div className="space-y-5">

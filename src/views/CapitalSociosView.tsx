@@ -56,7 +56,7 @@ export function CapitalSociosView({ directory = false, personId }: { directory?:
   const [detail, setDetail] = useState<CapitalMovement>();
   const [editingMovement, setEditingMovement] = useState<CapitalMovement>();
   const [editingPerson, setEditingPerson] = useState<CapitalPerson>();
-  const [receiptRow, setReceiptRow] = useState<CapitalMovement>();
+  const [receiptRow, setReceiptRow] = useState<{ row: CapitalMovement; append: boolean }>();
 
   const reload = useCallback(async () => {
     const request = ++latestReload.current;
@@ -338,9 +338,9 @@ export function CapitalSociosView({ directory = false, personId }: { directory?:
       ]} />
 
       <CapitalMovementsTable rows={rows} people={peopleById} loading={loading} resetKey={activePerson + ':' + kindFilter}
-        onDetail={setDetail} onEdit={canWrite ? setEditingMovement : undefined} onAttach={canWrite ? setReceiptRow : undefined} />
-      {receiptRow && <AttachExpenseReceipt capital expenseId={receiptRow.id} currentReceipt={receiptRow.comprobante_url || undefined}
-        append={Boolean(receiptRow.comprobante_url)} onClose={() => setReceiptRow(undefined)}
+        onDetail={setDetail} onEdit={canWrite ? setEditingMovement : undefined} onAttach={canWrite ? (row, append) => setReceiptRow({ row, append }) : undefined} />
+      {receiptRow && <AttachExpenseReceipt capital expenseId={receiptRow.row.id} currentReceipt={receiptRow.row.comprobante_url || undefined}
+        append={receiptRow.append} onClose={() => setReceiptRow(undefined)}
         onSaved={async () => { await reload(); void syncData(); }} />}
 
 
@@ -369,7 +369,7 @@ export function CapitalSociosView({ directory = false, personId }: { directory?:
       )}
       {detail && <CapitalMovementDetail row={detail} person={peopleById.get(detail.socio_id)}
         contract={movements.find(row => row.id === detail.contrato_id)} onClose={() => setDetail(undefined)}
-        onAttach={canWrite ? () => setReceiptRow(detail) : undefined}
+        onAttach={canWrite ? append => setReceiptRow({ row: detail, append }) : undefined}
         onEdit={canWrite ? () => { setDetail(undefined); setEditingMovement(detail); } : undefined} />}
     </div>
   );

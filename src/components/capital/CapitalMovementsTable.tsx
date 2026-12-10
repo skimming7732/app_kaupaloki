@@ -12,7 +12,7 @@ const headings = ['Fecha / Código', 'Socio / Inversionista', 'Categoría', 'Mon
 
 export function CapitalMovementsTable({ rows, people, loading, resetKey, onDetail, onEdit, onAttach }: {
   rows: CapitalMovement[]; people: Map<string, CapitalPerson>; loading: boolean; resetKey: string;
-  onDetail: (row: CapitalMovement) => void; onEdit?: (row: CapitalMovement) => void; onAttach?: (row: CapitalMovement) => void;
+  onDetail: (row: CapitalMovement) => void; onEdit?: (row: CapitalMovement) => void; onAttach?: (row: CapitalMovement, append: boolean) => void;
 }) {
   return <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-sm">
     <table className="w-full text-left text-xs">
@@ -34,8 +34,8 @@ export function CapitalMovementsTable({ rows, people, loading, resetKey, onDetai
             <td className="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums">{formatCOP(row.monto_cop)}
               {row.medio === 'USDT' && <span className="mt-0.5 block text-[11px] font-normal text-muted-foreground">{formatCurrency(row.monto, 'USDT')}</span>}
             </td>
-            <td className="px-4 py-3"><CapitalAccount row={row} /></td>
-            <td className="px-4 py-2"><CapitalReceipts row={row} personName={person?.nombre} onAttach={onAttach ? () => onAttach(row) : undefined} /></td>
+            <td className="py-2 px-2.5 whitespace-nowrap"><CapitalAccount row={row} /></td>
+            <td className="py-2 px-2 text-center whitespace-nowrap"><CapitalReceipts row={row} personName={person?.nombre} onAttach={onAttach ? append => onAttach(row, append) : undefined} /></td>
             <td className="px-4 py-3 text-muted-foreground"><span className="line-clamp-2 min-w-40 max-w-64 whitespace-pre-wrap break-words" title={row.condiciones || undefined}>{row.condiciones?.trim() || '—'}</span></td>
             <CreatedByCell name={row.created_by_name} createdBy={row.created_by} />
             <td className="whitespace-nowrap px-4 py-3 text-center"><div className="inline-flex items-center gap-1.5">

@@ -3,7 +3,7 @@ import { useWriteAccess } from '../utils/useWriteAccess';
 import { ClientSearchSelect } from '../components/common/ClientSearchSelect';
 import { KpiStrip, sumRows } from '../components/common/KpiStrip';
 import { DateRangeFilter, matchesDateRange } from '../components/common/DateRangeFilter';
-import { ReceiptThumbnail } from '../components/common/ReceiptThumbnail';
+import { ReceiptCell } from '../components/common/ReceiptCell';
 import { dashboardWriteError } from '../utils/dashboardWrites';
 import type { Pago } from '../data/appData';
 import { prepareSuccessSound } from '../utils/confirmationSound';
@@ -298,61 +298,15 @@ export const DispersionesView: React.FC<DispersionesViewProps> = ({ onOpenAddDis
 
                     {/* Receipt previews and '+' button */}
                     <td className="py-2 px-2 text-center whitespace-nowrap">
-                      {d.comprobanteUrl ? (
-                        <div className="flex items-center justify-center gap-1.5 h-10">
-                          {/* Thumbnails (split by comma if multiple) */}
-                          <div className="flex items-center gap-1 max-w-[120px] overflow-x-auto">
-                            {d.comprobanteUrl.split(',').map((u) => u.trim()).filter(Boolean).map((singleUrl, rIdx) => (
-                              <button
-                                key={rIdx}
-                                type="button"
-                                onClick={() => {
-                                  const idx = receiptsList.findIndex((item) => item.comprobanteUrl === singleUrl);
-                                  if (idx !== -1) setLightboxIndex(idx);
-                                }}
-                                title="Ver comprobante en formato 9:16"
-                                className="group relative h-10 w-6 shrink-0 overflow-hidden rounded-md border border-border/80 shadow-xs hover:ring-2 hover:ring-primary transition-all bg-muted"
-                                style={{ aspectRatio: '9/16' }}
-                              >
-                                <ReceiptThumbnail receipt={singleUrl} />
-                                <div className="absolute inset-0 bg-black/35 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white text-[10px] transition-opacity">
-                                  <i className="ri-zoom-in-line" />
-                                </div>
-                              </button>
-                            ))}
-                          </div>
-
-                          {/* Replace receipt */}
-                          {canWrite && (<button
-                            type="button"
-                            onClick={() => openReceiptDialog(d.id, undefined, false)}
-                            title="Reemplazar comprobante"
-                            className="p-1 rounded text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-                          >
-                            <i className="ri-pencil-line text-xs" />
-                          </button>)}
-
-                          {/* Append another receipt */}
-                          {canWrite && (<button
-                            type="button"
-                            onClick={() => openReceiptDialog(d.id, d.comprobanteUrl, true)}
-                            title="Añadir otro comprobante"
-                            className="p-1 rounded text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
-                          >
-                            <i className="ri-add-line text-xs font-bold" />
-                          </button>)}
-                        </div>
-                      ) : (
-                        canWrite && (<button
-                          type="button"
-                          onClick={() => openReceiptDialog(d.id, undefined, false)}
-                          title="Subir comprobante"
-                          className="h-10 text-[11px] font-medium text-muted-foreground hover:text-primary transition-colors inline-flex items-center gap-1 px-2 py-1 rounded hover:bg-muted"
-                        >
-                          <i className="ri-upload-cloud-line text-xs" />
-                          <span>Subir</span>
-                        </button>)
-                      )}
+                      <ReceiptCell receipts={(d.comprobanteUrl || '').split(',').map(url => url.trim()).filter(Boolean)}
+                        onOpen={index => {
+                          const receipt = (d.comprobanteUrl || '').split(',').map(url => url.trim()).filter(Boolean)[index];
+                          const target = receiptsList.findIndex(item => item.comprobanteUrl === receipt);
+                          if (target !== -1) setLightboxIndex(target);
+                        }}
+                        onUpload={canWrite ? () => openReceiptDialog(d.id, undefined, false) : undefined}
+                        onReplace={canWrite ? () => openReceiptDialog(d.id, undefined, false) : undefined}
+                        onAppend={canWrite ? () => openReceiptDialog(d.id, d.comprobanteUrl, true) : undefined} />
                     </td>
 
                     <td className="py-2 px-2 text-center whitespace-nowrap">
