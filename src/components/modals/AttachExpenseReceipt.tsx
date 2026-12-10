@@ -5,8 +5,8 @@ import { ReceiptInput } from './ReceiptInput';
 import { uploadReceipt } from '../../utils/receipts';
 import { RecordActions, RecordDialog } from './RecordDialog';
 
-export const AttachExpenseReceipt = ({ expenseId, onClose, onSaved, dispersion = false, currentReceipt, append = false }: {
-  expenseId: string; dispersion?: boolean; currentReceipt?: string; append?: boolean; onClose: () => void; onSaved: () => Promise<void>;
+export const AttachExpenseReceipt = ({ expenseId, onClose, onSaved, dispersion = false, capital = false, currentReceipt, append = false }: {
+  expenseId: string; dispersion?: boolean; capital?: boolean; currentReceipt?: string; append?: boolean; onClose: () => void; onSaved: () => Promise<void>;
 }) => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -21,12 +21,12 @@ export const AttachExpenseReceipt = ({ expenseId, onClose, onSaved, dispersion =
     const finish = prepareSuccessSound();
     try {
       const receipt = uploaded?.file.name === file.name && uploaded.file.lastModified === file.lastModified && uploaded.file.size === file.size
-        ? uploaded.receipt : await uploadReceipt(file, dispersion ? 'dispersiones' : 'gastos');
+        ? uploaded.receipt : await uploadReceipt(file, capital ? 'capital' : dispersion ? 'dispersiones' : 'gastos');
       if (!receipt) throw new Error('Selecciona un comprobante.');
       setUploaded({ file, receipt });
       const finalReceipt = append && currentReceipt ? currentReceipt + ',' + receipt : receipt;
       const { error } = await supabase.rpc('guardar_comprobante_dashboard', {
-        p_table: dispersion ? 'dispersiones' : 'gastos', p_id: expenseId,
+        p_table: capital ? 'capital' : dispersion ? 'dispersiones' : 'gastos', p_id: expenseId,
         p_receipt: finalReceipt, p_previous: currentReceipt ?? null,
       });
       if (error) {

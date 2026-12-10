@@ -79,7 +79,7 @@ export async function compressImage(file: File): Promise<File> {
   });
 }
 
-export async function uploadReceipt(file: FormDataEntryValue | null, folder: 'gastos' | 'dispersiones') {
+export async function uploadReceipt(file: FormDataEntryValue | null, folder: 'gastos' | 'dispersiones' | 'capital') {
   if (!(file instanceof File) || !file.name) return undefined;
 
   const problem = receiptFileError(file);

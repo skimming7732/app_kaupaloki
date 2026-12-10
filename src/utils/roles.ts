@@ -24,7 +24,7 @@ export const canManageClients = (role?: string) =>
 export const currencyAllowed = (role: string | undefined, authorized: string[] | undefined, code: string) =>
   !requiresCurrencies(role) || !authorized?.length || authorized.includes(code);
 export const supervisorCanRead = (path: string) =>
-  !['/panel-control', '/dashboard', '/capital', '/capital-2', '/capital-socios', '/socios-inversionistas'].some((root) => path === root || path.startsWith(root + '/'));
+  !['/panel-control', '/dashboard', '/capital', '/capital-socios', '/socios-inversionistas'].some((root) => path === root || path.startsWith(root + '/'));
 export const auditorCanRead = (_path: string) => true;
 export const contadorCanRead = (path: string) =>
   ['/inicio', '/gastos', '/activos-liquidos', '/activos-digitales', '/perfil'].some(root => path === root || path.startsWith(root + '/'));

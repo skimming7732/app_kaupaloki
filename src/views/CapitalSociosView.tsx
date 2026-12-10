@@ -2,16 +2,20 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useData } from '../context/DataContext';
-import { AccountSelect, accountLabel, type Account } from '../components/modals/AccountSelect';
+import { AccountSelect, type Account } from '../components/modals/AccountSelect';
 import { RecordActions, RecordDialog, recordButtonClass, recordFieldClass, recordLabelClass } from '../components/modals/RecordDialog';
 import { KpiStrip } from '../components/common/KpiStrip';
-import { PaginatedRows } from '../components/common/PaginatedRows';
-import { CapitalProposalTable } from '../components/capital/CapitalProposalTable';
-import { kindBadgeClasses } from '../components/capital/capitalStyles';
-import { compareChronologicalDesc, formatCOP, formatDate, formatCurrency, formatRate, normalizeSearch } from '../utils/formatters';
+import { CapitalMovementsTable } from '../components/capital/CapitalMovementsTable';
+import { CapitalMovementDetail } from '../components/capital/CapitalMovementDetail';
+import { CapitalReceipts } from '../components/capital/CapitalReceipts';
+import { ReceiptInput } from '../components/modals/ReceiptInput';
+import { AttachExpenseReceipt } from '../components/modals/AttachExpenseReceipt';
+import { uploadReceipt } from '../utils/receipts';
+import { useWriteAccess } from '../utils/useWriteAccess';
+import { compareChronologicalDesc, formatCOP, formatDate, formatRate, normalizeSearch } from '../utils/formatters';
 import { formatAmountField, parseAmountInput } from '../utils/amountInput';
 import { prepareSuccessSound } from '../utils/confirmationSound';
-import { capitalAmounts, capitalLabels, loadCapitalRows, summarizeCapital, type CapitalKind, type CapitalMethod, type CapitalMovement, type CapitalPerson } from '../utils/capitalSocios';
+import { capitalLabels, loadCapitalRows, summarizeCapital, type CapitalKind, type CapitalMethod, type CapitalMovement, type CapitalPerson } from '../utils/capitalSocios';
 
 type CapitalChange = { person: CapitalPerson } | { movement: CapitalMovement } | { deletedMovementId: string };
 
@@ -20,7 +24,6 @@ const actionLabels: Record<Action, string> = {
   persona: 'Agregar socio o inversionista', contrato: 'Nuevo contrato', liquidar: 'Liquidar',
   adelanto: 'Adelantar', rendimiento: 'Registrar rendimiento',
 };
-const headings = ['Fecha', 'Nombre', 'Tipo', 'Movimiento', 'Capital aportado', 'Ingreso por dividendo', 'Ingreso por interés', 'Egreso', 'Retiro de capital', 'Total capital', 'Total saldo', 'Creado por', 'Acciones'];
 const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Bogota' }).format(new Date());
 const isCash = (account: Account) => account.institucion?.toUpperCase() === 'EFECTIVO' || (account.activo || '').toUpperCase().includes('EFECTIVO');
 
@@ -37,7 +40,8 @@ export function SociosInversionistasView() {
   return <CapitalSociosView key={socioId || 'directory'} directory personId={socioId} />;
 }
 
-export function CapitalSociosView({ directory = false, personId, tableProposal = false }: { directory?: boolean; personId?: string; tableProposal?: boolean } = {}) {
+export function CapitalSociosView({ directory = false, personId }: { directory?: boolean; personId?: string } = {}) {
+  const canWrite = useWriteAccess('admin');
   const { data, syncData } = useData();
   const [people, setPeople] = useState<CapitalPerson[]>([]);
   const [movements, setMovements] = useState<CapitalMovement[]>([]);
@@ -52,6 +56,7 @@ export function CapitalSociosView({ directory = false, personId, tableProposal =
   const [detail, setDetail] = useState<CapitalMovement>();
   const [editingMovement, setEditingMovement] = useState<CapitalMovement>();
   const [editingPerson, setEditingPerson] = useState<CapitalPerson>();
+  const [receiptRow, setReceiptRow] = useState<CapitalMovement>();
 
   const reload = useCallback(async () => {
     const request = ++latestReload.current;
@@ -65,6 +70,7 @@ export function CapitalSociosView({ directory = false, personId, tableProposal =
       if (request !== latestReload.current) return;
       setPeople(people);
       setMovements(movements);
+      setDetail(current => current ? movements.find(row => row.id === current.id) : undefined);
     } catch {
       if (request === latestReload.current) setError('No se pudieron cargar los registros.');
     } finally {
@@ -135,7 +141,7 @@ export function CapitalSociosView({ directory = false, personId, tableProposal =
         <div className="flex flex-wrap items-center justify-between gap-3">
           <input type="search" aria-label="Buscar por nombre" placeholder="Buscar por nombre"
             value={search} onChange={(event) => setSearch(event.target.value)} className={recordFieldClass + ' max-w-xs'} />
-          <button type="button" onClick={() => setAction('persona')} className={recordButtonClass}>{actionLabels.persona}</button>
+          {canWrite && <button type="button" onClick={() => setAction('persona')} className={recordButtonClass}>{actionLabels.persona}</button>}
         </div>
         {loadError}
         {visiblePeople.length ? (
@@ -247,7 +253,7 @@ export function CapitalSociosView({ directory = false, personId, tableProposal =
               <div>
                 <div className="flex items-center gap-2">
                   <h2 className="break-words text-base font-bold text-foreground">{currentPerson.nombre}</h2>
-                  <button
+                  {canWrite && <button
                     type="button"
                     onClick={() => setEditingPerson(currentPerson)}
                     title="Editar nombre del socio o inversionista"
@@ -255,7 +261,7 @@ export function CapitalSociosView({ directory = false, personId, tableProposal =
                   >
                     <i className="ri-edit-line text-xs" />
                     <span>Editar nombre</span>
-                  </button>
+                  </button>}
                 </div>
                 <p className="text-xs text-muted-foreground">{currentPerson.tipo === 'SOCIO' ? 'Socio' : 'Inversionista'}</p>
               </div>
@@ -290,7 +296,7 @@ export function CapitalSociosView({ directory = false, personId, tableProposal =
           </select>
         </div>
         <div className="flex flex-wrap gap-2">
-          {currentPerson && (
+          {currentPerson && canWrite && (
             <button
               type="button"
               onClick={() => setEditingPerson(currentPerson)}
@@ -300,7 +306,7 @@ export function CapitalSociosView({ directory = false, personId, tableProposal =
               <span>Editar {currentPerson.tipo === 'SOCIO' ? 'socio' : 'inversionista'}</span>
             </button>
           )}
-          {(Object.keys(actionLabels) as Action[]).filter((key) => !currentPerson || key !== 'persona').map((key) => (
+          {canWrite && (Object.keys(actionLabels) as Action[]).filter((key) => !currentPerson || key !== 'persona').map((key) => (
             <button type="button" key={key} onClick={() => setAction(key)} disabled={loading || (key !== 'persona' && !people.length)}
               className={key === 'persona' ? recordButtonClass : 'min-h-10 rounded-lg border border-border px-3 text-xs font-semibold hover:bg-muted disabled:opacity-50'}>
               {actionLabels[key]}
@@ -331,58 +337,12 @@ export function CapitalSociosView({ directory = false, personId, tableProposal =
         { label: 'Saldo total por liquidar', value: <span className={totals.balance > 0 ? 'text-primary font-bold' : ''}>{formatCOP(totals.balance)}</span>, featured: true },
       ]} />
 
-      {tableProposal ? <CapitalProposalTable rows={rows} people={peopleById} loading={loading}
-        resetKey={activePerson + ':' + kindFilter} onDetail={setDetail} onEdit={setEditingMovement} /> : <div className="overflow-x-auto rounded-xl border border-border bg-card">
-        <table className="w-full text-left text-xs">
-          <thead className="border-b border-border bg-muted/40 text-muted-foreground">
-            <tr>{headings.map((name, index) => <th key={name} scope="col" className={'whitespace-nowrap px-3 py-3 font-semibold ' + (index > 3 && index < 11 ? 'text-right' : '')}>{name}</th>)}</tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            <PaginatedRows pageSize={100} rows={rows} columns={headings.length} resetKey={activePerson + ':' + kindFilter}>{(row) => {
-              const person = peopleById.get(row.socio_id);
-              const a = capitalAmounts(row);
-              const kindLabel = row.tipo === 'INTERES'
-                ? (row.medio ? 'Interés (Pagado)' : 'Interés (Al saldo)')
-                : capitalLabels[row.tipo];
-              return (
-                <tr key={row.id} className="hover:bg-muted/30">
-                  <td className="whitespace-nowrap px-3 py-2">{formatDate(row.fecha)}</td>
-                  <td className="px-3 py-2">
-                    <button type="button" onClick={() => setDetail(row)} className="whitespace-nowrap font-semibold text-primary hover:underline"
-                      aria-label={'Ver detalle de ' + capitalLabels[row.tipo] + ' de ' + (person?.nombre || 'socio')}>
-                      {person?.nombre || '—'}
-                    </button>
-                  </td>
-                  <td className="px-3 py-2">{person?.tipo === 'SOCIO' ? 'Socio' : 'Inversionista'}</td>
-                  <td className="whitespace-nowrap px-3 py-2">
-                    <span className={'inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-semibold ' + (kindBadgeClasses[row.tipo] || 'bg-muted text-foreground border-border')}>
-                      {kindLabel}
-                    </span>
-                  </td>
-                  {[a.contribution, a.dividends, a.interest, a.outflow, a.withdrawal, a.capital, a.balance].map((value, index) =>
-                    <td key={index} className={'whitespace-nowrap px-3 py-2 text-right font-mono ' + (index > 4 ? 'font-semibold ' : '') + (value < 0 ? 'text-destructive' : '')}>
-                      {value || index > 4 ? formatCOP(value) : '—'}
-                    </td>
-                  )}
-                  <td className="whitespace-nowrap px-3 py-2 text-muted-foreground">{row.created_by_name || 'Sin registro'}</td>
-                  <td className="whitespace-nowrap px-3 py-2">
-                    <button
-                      type="button"
-                      onClick={() => setEditingMovement(row)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-border px-2 py-1 text-xs font-semibold hover:bg-muted transition-colors"
-                    >
-                      <i className="ri-edit-line" aria-hidden="true" /> Editar
-                    </button>
-                  </td>
-                </tr>
-              );
-            }}</PaginatedRows>
-            {!rows.length && <tr><td colSpan={headings.length} className="p-7 text-center text-muted-foreground">
-              {loading ? 'Cargando movimientos…' : 'Todavía no hay movimientos registrados.'}
-            </td></tr>}
-          </tbody>
-        </table>
-      </div>}
+      <CapitalMovementsTable rows={rows} people={peopleById} loading={loading} resetKey={activePerson + ':' + kindFilter}
+        onDetail={setDetail} onEdit={canWrite ? setEditingMovement : undefined} onAttach={canWrite ? setReceiptRow : undefined} />
+      {receiptRow && <AttachExpenseReceipt capital expenseId={receiptRow.id} currentReceipt={receiptRow.comprobante_url || undefined}
+        append={Boolean(receiptRow.comprobante_url)} onClose={() => setReceiptRow(undefined)}
+        onSaved={async () => { await reload(); void syncData(); }} />}
+
 
       {action && <CapitalForm action={action} initialPerson={activePerson} people={currentPerson ? [currentPerson] : people} movements={movements} onClose={() => setAction(undefined)} onSaved={saved} />}
       {editingPerson && (
@@ -407,36 +367,10 @@ export function CapitalSociosView({ directory = false, personId, tableProposal =
           onSaved={saved}
         />
       )}
-      {detail && <RecordDialog title={capitalLabels[detail.tipo]} description={peopleById.get(detail.socio_id)?.nombre || ''} icon="ri-safe-line" onClose={() => setDetail(undefined)}>
-        <dl className="space-y-2 text-sm">
-          <div><dt className="font-semibold">Código</dt><dd className="font-mono">{detail.codigo}</dd></div>
-          <div><dt className="font-semibold">Movimiento</dt><dd>{detail.tipo === 'INTERES' ? (detail.medio ? 'Interés (Pagado)' : 'Interés (Acreditado al saldo)') : capitalLabels[detail.tipo]}</dd></div>
-          <div><dt className="font-semibold">Fecha</dt><dd>{formatDate(detail.fecha)}</dd></div>
-          <div><dt className="font-semibold">Monto</dt><dd>{formatCurrency(detail.monto, detail.medio === 'USDT' ? 'USDT' : 'COP')}</dd></div>
-          {detail.tasa != null && <div><dt className="font-semibold">Tasa del día</dt><dd>{formatRate(detail.tasa)} COP / USDT · {formatCOP(detail.monto_cop)}</dd></div>}
-          {detail.medio && <div><dt className="font-semibold">{detail.tipo === 'CONTRATO' ? 'Destino del aporte' : 'Cuenta de origen'}</dt><dd>
-            {[...data.activosLiquidos, ...data.activosDigitales].filter((account) => account.id === (detail.cuenta_liquida_id || detail.cuenta_digital_id)).map(accountLabel)[0] || 'Cuenta no disponible'}
-          </dd></div>}
-          <div><dt className="font-semibold">Comentarios / Condiciones</dt><dd className="whitespace-pre-wrap break-words">{detail.condiciones?.trim() || 'Sin comentarios ni condiciones registrados.'}</dd></div>
-          {detail.contrato_id && <div><dt className="font-semibold">Contrato</dt><dd>
-            {formatDate(movements.find((row) => row.id === detail.contrato_id)?.fecha)}
-          </dd></div>}
-          <div><dt className="font-semibold">Creado por</dt><dd>{detail.created_by_name || 'Sin registro'}</dd></div>
-        </dl>
-        <div className="mt-4 flex justify-end gap-2 border-t border-border pt-4">
-          <button
-            type="button"
-            onClick={() => {
-              const target = detail;
-              setDetail(undefined);
-              setEditingMovement(target);
-            }}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-2 text-xs font-semibold hover:bg-muted transition-colors"
-          >
-            <i className="ri-edit-line" aria-hidden="true" /> Editar o eliminar movimiento
-          </button>
-        </div>
-      </RecordDialog>}
+      {detail && <CapitalMovementDetail row={detail} person={peopleById.get(detail.socio_id)}
+        contract={movements.find(row => row.id === detail.contrato_id)} onClose={() => setDetail(undefined)}
+        onAttach={canWrite ? () => setReceiptRow(detail) : undefined}
+        onEdit={canWrite ? () => { setDetail(undefined); setEditingMovement(detail); } : undefined} />}
     </div>
   );
 }
@@ -461,6 +395,7 @@ function CapitalForm({ action, editMovement, editPerson, initialPerson, people, 
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState('');
+  const [uploadedReceipt, setUploadedReceipt] = useState<{ file: File; receipt: string }>();
   const manualRate = metrics.rateUsdtCop || 3950;
   const person = people.find((row) => row.id === personId);
   const contracts = movements.filter((row) => row.socio_id === personId && row.tipo === 'CONTRATO' && row.id !== editMovement?.id);
@@ -516,6 +451,18 @@ function CapitalForm({ action, editMovement, editPerson, initialPerson, people, 
     const finish = prepareSuccessSound();
     try {
       let change: CapitalChange;
+      let receipt = editMovement?.comprobante_url || null;
+      if (!editPerson && (editMovement || action !== 'persona')) {
+        const file = form.get('comprobante');
+        if (file instanceof File && file.size) {
+          const sameUpload = uploadedReceipt?.file.name === file.name && uploadedReceipt.file.size === file.size && uploadedReceipt.file.lastModified === file.lastModified;
+          const uploaded = sameUpload ? uploadedReceipt.receipt : await uploadReceipt(file, 'capital');
+          if (uploaded) {
+            setUploadedReceipt({ file, receipt: uploaded });
+            receipt = uploaded;
+          }
+        }
+      }
       if (editPerson) {
         const updatedName = field('nombre').trim().toUpperCase();
         const updatedTipo = field('tipo') || editPerson.tipo;
@@ -538,7 +485,7 @@ function CapitalForm({ action, editMovement, editPerson, initialPerson, people, 
           cuenta_liquida_id: needsAccount && method !== 'USDT' ? account : null,
           cuenta_digital_id: needsAccount && method === 'USDT' ? account : null,
           contrato_id: needsContract ? contract : null,
-          condiciones: kind === 'CONTRATO' ? field('condiciones') : null,
+          condiciones: field('condiciones') || null, comprobante_url: receipt,
         };
         const { data: row, error } = await supabase.from('capital_movimientos').update(updatePayload).eq('id', editMovement.id).select('*').single();
         if (error) throw error;
@@ -551,7 +498,7 @@ function CapitalForm({ action, editMovement, editPerson, initialPerson, people, 
               medio: needsAccount ? method : null,
               cuenta_liquida_id: needsAccount && method !== 'USDT' ? account : null,
               cuenta_digital_id: needsAccount && method === 'USDT' ? account : null,
-              contrato_id: needsContract ? contract : null, condiciones: kind === 'CONTRATO' ? field('condiciones') : null };
+              contrato_id: needsContract ? contract : null, condiciones: field('condiciones') || null, comprobante_url: receipt };
         const { data: inserted, error } = await supabase.from(table).insert(record).select('*').single();
         let row = inserted;
         if (error) {
@@ -764,9 +711,11 @@ function CapitalForm({ action, editMovement, editPerson, initialPerson, people, 
               </label>
             )
           )}
-          {kind === 'CONTRATO' && <label className={recordLabelClass}>Condiciones
-            <textarea name="condiciones" defaultValue={editMovement?.condiciones || ''} placeholder="Tasa acordada, plazo y condiciones de retiro" maxLength={4000} rows={3} required className={recordFieldClass} />
-          </label>}
+          <label className={recordLabelClass}>{kind === 'CONTRATO' ? 'Condiciones' : 'Comentarios (opcional)'}
+            <textarea name="condiciones" defaultValue={editMovement?.condiciones || ''} placeholder={kind === 'CONTRATO' ? "Tasa acordada, plazo y condiciones de retiro" : "Información adicional del movimiento"} maxLength={4000} rows={3} required={kind === 'CONTRATO'} className={recordFieldClass} />
+          </label>
+          {editMovement?.comprobante_url && <CapitalReceipts row={editMovement} personName={person?.nombre} />}
+          <ReceiptInput disabled={busy || deleting} />
         </>}
       </fieldset>
       <RecordActions busy={busy} isDeleting={deleting} onDelete={editMovement ? handleDelete : undefined} label={editMovement || editPerson ? 'Actualizar' : 'Guardar'} onClose={onClose} />

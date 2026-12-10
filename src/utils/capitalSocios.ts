@@ -35,6 +35,7 @@ export type CapitalMovement = {
   cuenta_digital_id: string | null;
   contrato_id: string | null;
   condiciones: string | null;
+  comprobante_url?: string | null;
   created_at?: string | null;
   created_by?: string | null;
   created_by_name?: string | null;
