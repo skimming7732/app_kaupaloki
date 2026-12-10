@@ -298,6 +298,7 @@ export const App: React.FC = () => {
             />
             <Route path="/tokens" element={renderWithLayout(<TokensView />, ['super_admin', 'administrador'])} />
             <Route path="/capital" element={renderWithLayout(<CapitalSociosView />, ['super_admin', 'administrador'])} />
+            <Route path="/capital-2" element={renderWithLayout(<CapitalSociosView tableProposal />, ['super_admin', 'administrador'])} />
             <Route path="/capital-socios" element={<Navigate to="/capital" replace />} />
             <Route path="/socios-inversionistas/:socioId?" element={renderWithLayout(<SociosInversionistasView />, ['super_admin', 'administrador'])} />
             <Route

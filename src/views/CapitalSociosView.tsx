@@ -6,6 +6,7 @@ import { AccountSelect, accountLabel, type Account } from '../components/modals/
 import { RecordActions, RecordDialog, recordButtonClass, recordFieldClass, recordLabelClass } from '../components/modals/RecordDialog';
 import { KpiStrip } from '../components/common/KpiStrip';
 import { PaginatedRows } from '../components/common/PaginatedRows';
+import { CapitalProposalTable } from '../components/capital/CapitalProposalTable';
 import { compareChronologicalDesc, formatCOP, formatDate, formatCurrency, formatRate, normalizeSearch } from '../utils/formatters';
 import { formatAmountField, parseAmountInput } from '../utils/amountInput';
 import { prepareSuccessSound } from '../utils/confirmationSound';
@@ -43,7 +44,7 @@ export function SociosInversionistasView() {
   return <CapitalSociosView key={socioId || 'directory'} directory personId={socioId} />;
 }
 
-export function CapitalSociosView({ directory = false, personId }: { directory?: boolean; personId?: string } = {}) {
+export function CapitalSociosView({ directory = false, personId, tableProposal = false }: { directory?: boolean; personId?: string; tableProposal?: boolean } = {}) {
   const { data, syncData } = useData();
   const [people, setPeople] = useState<CapitalPerson[]>([]);
   const [movements, setMovements] = useState<CapitalMovement[]>([]);
@@ -337,7 +338,8 @@ export function CapitalSociosView({ directory = false, personId }: { directory?:
         { label: 'Saldo total por liquidar', value: <span className={totals.balance > 0 ? 'text-primary font-bold' : ''}>{formatCOP(totals.balance)}</span>, featured: true },
       ]} />
 
-      <div className="overflow-x-auto rounded-xl border border-border bg-card">
+      {tableProposal ? <CapitalProposalTable rows={rows} people={peopleById} loading={loading}
+        resetKey={activePerson + ':' + kindFilter} onDetail={setDetail} onEdit={setEditingMovement} /> : <div className="overflow-x-auto rounded-xl border border-border bg-card">
         <table className="w-full text-left text-xs">
           <thead className="border-b border-border bg-muted/40 text-muted-foreground">
             <tr>{headings.map((name, index) => <th key={name} scope="col" className={'whitespace-nowrap px-3 py-3 font-semibold ' + (index > 3 && index < 11 ? 'text-right' : '')}>{name}</th>)}</tr>
@@ -387,7 +389,7 @@ export function CapitalSociosView({ directory = false, personId }: { directory?:
             </td></tr>}
           </tbody>
         </table>
-      </div>
+      </div>}
 
       {action && <CapitalForm action={action} initialPerson={activePerson} people={currentPerson ? [currentPerson] : people} movements={movements} onClose={() => setAction(undefined)} onSaved={saved} />}
       {editingPerson && (
